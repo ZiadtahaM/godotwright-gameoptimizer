@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>godotwright-gameoptimizer</title>
+<style>
+body{margin:0;background:#0d1117;color:#e6edf3;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;line-height:1.6}
+main{max-width:860px;margin:0 auto;padding:48px 24px}
+h1{font-size:2rem;margin:0 0 8px}
+.desc{color:#9da7b3;font-size:1.1rem;margin:0 0 8px}
+.forknote{background:#1c2129;border:1px solid #30363d;border-radius:8px;padding:10px 14px;color:#9da7b3;font-size:.9rem;margin:16px 0}
+.forknote a{color:#6ea8fe}
+article{background:#161b22;border:1px solid #30363d;border-radius:10px;padding:24px 28px;margin-top:20px}
+article h1,article h2,article h3{margin-top:1.2em}
+article a{color:#6ea8fe}
+article img{max-width:100%}
+article pre{background:#0d1117;padding:12px;border-radius:8px;overflow-x:auto}
+article code{background:#1c2129;padding:2px 6px;border-radius:4px;font-size:.9em}
+article pre code{background:none;padding:0}
+footer{margin-top:28px;font-size:.95rem}
+footer a{color:#6ea8fe;text-decoration:none;border:1px solid #30363d;border-radius:8px;padding:10px 16px;display:inline-block}
+</style></head><body><main>
+<h1>godotwright-gameoptimizer</h1>
+<p class="desc">Performance optimizer for Godot 4 games, built for coding agents: audit, world c</p>
+<div class="forknote">This is a fork of <a href="https://github.com/laaielichter/godotwright-gameoptimizer">laaielichter/godotwright-gameoptimizer</a>, kept for reference and contributions. It is not an original project.</div>
+<article><p align="center">
+  <a href="https://laaielichter.github.io/godotwright-gameoptimizer/" rel="nofollow"><img src="docs/assets/banner.svg" alt="Godotwright Game Optimizer: find what slows your Godot 4 game, fix it, prove it with a benchmark" width="100%" style="max-width: 100%;"></a>
+</p>
+<p align="center">
+  <a href="https://github.com/laaielichter/godotwright-gameoptimizer/actions/workflows/ci.yml"><img src="https://github.com/laaielichter/godotwright-gameoptimizer/actions/workflows/ci.yml/badge.svg" alt="CI" style="max-width: 100%;"></a>
+  <a href="LICENSE"><img src="https://camo.githubusercontent.com/25f22433216f57b7e8ab05cd38038bf35055fcebc89a3139af90122b9342a7b0/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f6c6963656e73652d4d49542d626c7565" alt="MIT license" data-canonical-src="https://img.shields.io/badge/license-MIT-blue" style="max-width: 100%;"></a>
+  <a target="_blank" rel="noopener noreferrer nofollow" href="https://camo.githubusercontent.com/63c86e573eb8cbd4e50725991034261036de7fc412ffb94f78c971927101b919/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f476f646f742d342e332532422d3437386362663f6c6f676f3d676f646f74656e67696e65266c6f676f436f6c6f723d7768697465"><img src="https://camo.githubusercontent.com/63c86e573eb8cbd4e50725991034261036de7fc412ffb94f78c971927101b919/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f476f646f742d342e332532422d3437386362663f6c6f676f3d676f646f74656e67696e65266c6f676f436f6c6f723d7768697465" alt="Godot 4.3+" data-canonical-src="https://img.shields.io/badge/Godot-4.3%2B-478cbf?logo=godotengine&amp;logoColor=white" style="max-width: 100%;"></a>
+  <a target="_blank" rel="noopener noreferrer nofollow" href="https://camo.githubusercontent.com/4827a7f509ce02cb1e226cb33aea3921b01a7f2560d7382721c63c0a3eef77d4/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f6e6f64652d32302532422d3333393933333f6c6f676f3d6e6f64652e6a73266c6f676f436f6c6f723d7768697465"><img src="https://camo.githubusercontent.com/4827a7f509ce02cb1e226cb33aea3921b01a7f2560d7382721c63c0a3eef77d4/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f6e6f64652d32302532422d3333393933333f6c6f676f3d6e6f64652e6a73266c6f676f436f6c6f723d7768697465" alt="Node 20+" data-canonical-src="https://img.shields.io/badge/node-20%2B-339933?logo=node.js&amp;logoColor=white" style="max-width: 100%;"></a>
+  <a target="_blank" rel="noopener noreferrer nofollow" href="https://camo.githubusercontent.com/73858ba33d894b15dcb7e66cb881be74f7c61514c53a029813ba8ba01911c05d/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f4d43502d7365727665722d376333616564"><img src="https://camo.githubusercontent.com/73858ba33d894b15dcb7e66cb881be74f7c61514c53a029813ba8ba01911c05d/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f4d43502d7365727665722d376333616564" alt="MCP server" data-canonical-src="https://img.shields.io/badge/MCP-server-7c3aed" style="max-width: 100%;"></a>
+  <a target="_blank" rel="noopener noreferrer nofollow" href="https://camo.githubusercontent.com/95c5c82236131f6d3990da465c4a31bd88df3065e2abe5bf2d6f73936565dfc5/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f646570656e64656e636965732d302d627269676874677265656e"><img src="https://camo.githubusercontent.com/95c5c82236131f6d3990da465c4a31bd88df3065e2abe5bf2d6f73936565dfc5/68747470733a2f2f696d672e736869656c64732e696f2f62616467652f646570656e64656e636965732d302d627269676874677265656e" alt="Zero dependencies" data-canonical-src="https://img.shields.io/badge/dependencies-0-brightgreen" style="max-width: 100%;"></a>
+</p>
+<p align="center">
+  <a href="https://laaielichter.github.io/godotwright-gameoptimizer/" rel="nofollow"><b>Website</b></a> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#measured">Measured</a> ·
+  <a href="#install-for-your-agent">Install</a> ·
+  <a href="#tools">Tools</a> ·
+  <a href="#limits">Limits</a> ·
+  <a href="https://github.com/laaielichter/Godotwright">Godotwright</a>
+</p>
+<h1>Godotwright Game Optimizer</h1>
+<p><strong>The performance optimizer for Godot 4 games, built for coding agents.</strong> It reads a project, tells the agent what<br>
+holds the frame rate, memory and load times back, applies the fixes itself, and proves each one with a benchmark and<br>
+a screenshot comparison. Made for heavy open worlds; works on any 3D project.</p>
+<ul>
+<li><strong>Finds the problem from the files.</strong> The audit needs no Godot and takes under a second on a 20 000-node world.</li>
+<li><strong>Fixes it, reversibly.</strong> World streaming, visibility ranges, light fades, texture compression, quality tiers.<br>
+Every change is journaled; <code class="notranslate">undo</code> restores every byte.</li>
+<li><strong>Proves it.</strong> The same camera route before and after, frame times, draw calls, memory and a pixel comparison of<br>
+every screenshot. A fix that does not win is undone.</li>
+</ul>
+<p>By <a href="https://github.com/laaielichter">laaielichter</a>. MIT. Node 20+, zero dependencies, no build step.<br>
+Part of the <strong>Godotwright</strong> family: <a href="https://github.com/laaielichter/Godotwright">Godotwright</a> keeps your agent's Godot<br>
+code correct, the Game Optimizer makes the game fast. <a href="#use-it-with-godotwright">Use them together</a>.</p>
+<p align="center">
+  <a target="_blank" rel="noopener noreferrer" href="docs/assets/audit.svg"><img src="docs/assets/audit.svg" alt="Terminal output of gameoptimizer audit on the demo world: score 9/100, high findings such as 16k identical meshes as separate nodes and 260 lights that never fade out, each with a fix command, and the plan." width="100%" style="max-width: 100%;"></a>
+</p>
+<h2>Quick start</h2>
+<p>Try it on the heavy demo world in under a minute, no Godot needed:</p>
+<div class="highlight highlight-source-shell"><pre class="notranslate">npx -y github:laaielichter/godotwright-gameoptimizer demo ./world
+npx -y github:laaielichter/godotwright-gameoptimizer audit ./world
+npx -y github:laaielichter/godotwright-gameoptimizer costmap ./world</pre></div>
+<p>On your own game: <code class="notranslate">audit path/to/project</code>. To let your agent do the whole loop, <a href="#install-for-your-agent">add the MCP server</a>.</p>
+<p align="center">
+  <a target="_blank" rel="noopener noreferrer" href="docs/assets/costmap.svg"><img src="docs/assets/costmap.svg" alt="World cost map of the 2.4 km demo world: 16 by 16 cells, hot in the centre, with eight numbered benchmark stations on a dashed route. Worst view 3.9 million triangles." width="70%" style="max-width: 100%;"></a>
+</p>
+<h2>What it solves</h2>
+<p>Godot 4 renders beautifully, but a large world runs into the same walls every time. Each row is a problem the<br>
+engine leaves to you, and what this tool does about it.</p>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>Problem in Godot 4</th>
+<th>What the optimizer does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>No world streaming.</strong> A scene is loaded, instantiated and kept in memory as a whole.</td>
+<td><code class="notranslate">partition</code> cuts a world scene into chunk scenes on a grid. <strong>GOStreamer</strong> loads them around the camera on a thread, attaches nodes within a per-frame time budget and loads ahead of the camera's movement.</td>
+</tr>
+<tr>
+<td><strong>No HLOD.</strong> Unload a chunk and its buildings vanish from the skyline.</td>
+<td>Every chunk gets a <strong>stand-in scene</strong>: one MultiMesh per mesh of only the parts large enough to be seen from far, with no physics, lights or scripts. It is drawn while the chunk is not loaded, so the picture stays the same.</td>
+</tr>
+<tr>
+<td><strong>Only a far plane.</strong> A pebble 2 km away is still an instance to cull.</td>
+<td><code class="notranslate">ranges</code> gives every object a visibility range computed from its own size on screen (invisible below 6 pixels by default), and takes tiny objects out of the shadow passes.</td>
+</tr>
+<tr>
+<td><strong>A MultiMesh is culled as one box.</strong> One MultiMesh for a forest is always drawn in full; a node per blade of grass drowns the scene tree.</td>
+<td><code class="notranslate">instancing</code> merges identical meshes into <strong>one MultiMesh per world cell</strong>, each with its own visibility range. A trade (see Measured): the plan marks it optional unless the node count is high.</td>
+</tr>
+<tr>
+<td><strong>No texture streaming.</strong> Every texture of a loaded scene sits in VRAM in full; projects built outside the editor never get VRAM compression.</td>
+<td><code class="notranslate">textures</code> sets VRAM compression and mipmaps for the textures 3D materials use (4 to 8 times less memory). Streaming then makes texture memory follow what is loaded.</td>
+</tr>
+<tr>
+<td><strong>No dynamic resolution, no quality presets.</strong> Project settings are read at start.</td>
+<td><strong>GOQuality</strong>: five tiers (low to cinematic) applied at run time: FSR 1/2 and scale, AA, shadows, GI, SSAO, SSR, fog, LOD bias. <strong>GOGovernor</strong> holds a target frame rate by moving the resolution scale, then a ladder of settings.</td>
+</tr>
+<tr>
+<td><strong>Hitches from main-thread loading.</strong> <code class="notranslate">load</code>, <code class="notranslate">instantiate</code> and <code class="notranslate">add_child</code> block the frame.</td>
+<td><strong>GOSpawnQueue</strong> loads on a thread and attaches within a time budget. The audit finds the loops that do it the slow way.</td>
+</tr>
+<tr>
+<td><strong>Shader compilation stutter</strong> for content that arrives after the loading screen.</td>
+<td><strong>GOPrewarm</strong> draws every material and vertex format once behind the loading screen. The probe counts pipeline compilations per frame, so you can see it work.</td>
+</tr>
+<tr>
+<td><strong>Lights that never switch off.</strong> Every shadowed omni light renders the scene six times.</td>
+<td><code class="notranslate">lights</code> sets distance fade from each light's range; optional dual-paraboloid shadows.</td>
+</tr>
+<tr>
+<td><strong>The world is built from code</strong>, or the game only exists as a <code class="notranslate">.pck</code>: there is no scene file to read.</td>
+<td>The <strong>live census</strong> starts the game, lets the world build and counts what is really in the tree: nodes per script that made them, repeated meshes, a mesh or a material per object, objects without a visibility range, textures that sit uncompressed in VRAM, nodes that process every frame. <strong>GOWorldPolicy</strong> then gives every mesh and light a visibility range, shadow rule and distance fade as it enters the tree.</td>
+</tr>
+<tr>
+<td><strong>Where is it slow?</strong> You find out by flying around.</td>
+<td>The <strong>world cost map</strong> predicts triangles, draw calls and shadowed lights per cell from the files, finds the hotspots and writes a benchmark route through them.</td>
+</tr>
+<tr>
+<td><strong>Did the optimization break the look?</strong></td>
+<td><code class="notranslate">bench</code> takes a screenshot at every station; <code class="notranslate">compare</code> checks them pixel by pixel next to the numbers. Runs use a fixed time step, so the sun and animations are in the same state in both.</td>
+</tr>
+<tr>
+<td><strong>Importing on a machine without a GPU hangs</strong> on VRAM-compressed textures (the GPU compressor runs on a software driver).</td>
+<td><code class="notranslate">import</code> and <code class="notranslate">bench</code> select the CPU compressor for the length of the import.</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+<p>Everything an agent changes is journaled: <code class="notranslate">undo</code> restores every byte.</p>
+<h2>Measured</h2>
+<p>Two runs on the demo world (<code class="notranslate">gameoptimizer demo</code>), every number from <code class="notranslate">bench</code> and <code class="notranslate">compare</code>. The machine is a<br>
+4-core container without a GPU: rendering is Mesa's software Vulkan driver (llvmpipe), so milliseconds only compare<br>
+with each other. Counts and memory are exact.</p>
+<p><strong>The 2.4 km world, 19 371 nodes, flown through headless</strong> (script, scene and streaming cost, no rendering):</p>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th></th>
+<th align="right">Before</th>
+<th align="right">After <code class="notranslate">install settings textures lights ranges partition</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Frame time p50 (CPU side)</td>
+<td align="right">8.19 ms</td>
+<td align="right"><strong>1.31 ms</strong></td>
+</tr>
+<tr>
+<td>Frame time p99</td>
+<td align="right">19.66 ms</td>
+<td align="right"><strong>5.31 ms</strong></td>
+</tr>
+<tr>
+<td>Hitches during the flight</td>
+<td align="right">66</td>
+<td align="right"><strong>5</strong></td>
+</tr>
+<tr>
+<td>Nodes in the tree (max)</td>
+<td align="right">19 371</td>
+<td align="right"><strong>7 877</strong></td>
+</tr>
+<tr>
+<td>Static memory</td>
+<td align="right">91 MB</td>
+<td align="right">85 MB</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+<p><strong>A 900 m world, rendered at 8 stations</strong>, step by step, each compared with the step before:</p>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>Step</th>
+<th align="right">Nodes</th>
+<th align="right">Objects drawn</th>
+<th align="right">Draw calls</th>
+<th>Picture</th>
+<th>Verdict of <code class="notranslate">compare</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>baseline</td>
+<td align="right">3 127</td>
+<td align="right">2 033</td>
+<td align="right">117</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>settings, textures, lights, ranges</td>
+<td align="right">3 130</td>
+<td align="right">1 658</td>
+<td align="right">99</td>
+<td>changed on purpose: mipmaps end the shimmer</td>
+<td>better</td>
+</tr>
+<tr>
+<td>+ partition with stand-ins</td>
+<td align="right">1 662</td>
+<td align="right">810</td>
+<td align="right">335</td>
+<td><strong>same</strong> (0.4% of pixels)</td>
+<td>fewer nodes and culled objects; more draw calls</td>
+</tr>
+<tr>
+<td>instancing instead (tried, undone)</td>
+<td align="right">928</td>
+<td align="right">422</td>
+<td align="right">264</td>
+<td><strong>same</strong> (0.0%)</td>
+<td>regression on this renderer: undone</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+<p>What the numbers say, without rounding in our favour:</p>
+<ul>
+<li>Forward+ already draws identical meshes in a handful of draw calls (2 033 objects in 117 calls). Merging them<br>
+into MultiMeshes, by <code class="notranslate">instancing</code> or in stand-ins, removes nodes and culling work but adds draw calls and culls<br>
+more coarsely. On a software renderer that cost more frame time than it saved (+13%); on a GPU a few hundred<br>
+draw calls are cheap and the CPU side is what the first table shows. That is why the tool measures, and why<br>
+<code class="notranslate">instancing</code> is marked optional. Measure on your target and keep what wins there.</li>
+<li>The picture comparison caught three real mistakes while this tool was built (a too-early light fade, forest<br>
+chunks unloaded too soon, a day cycle that made runs incomparable). That gate is in every <code class="notranslate">compare</code>.</li>
+<li>With streaming, video memory rose by 40 MB at one point: the omni shadow atlas, which Godot allocates the first<br>
+time a shadowed lamp is drawn.</li>
+</ul>
+<p>Reproduce: <code class="notranslate">gameoptimizer demo /tmp/world</code>, then the loop below.</p>
+<p><strong>Before and after, station 2 of a 900 m world</strong> (1280x720, Godot 4.7.2, same machine, run on 28 November 2026), the<br>
+safe steps only: <code class="notranslate">install settings textures lights ranges</code>.</p>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>Before</th>
+<th>After</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a target="_blank" rel="noopener noreferrer" href="docs/assets/before.jpg"><img src="docs/assets/before.jpg" alt="Baseline: the ground and the tree crowns shimmer with a moire pattern" style="max-width: 100%;"></a></td>
+<td><a target="_blank" rel="noopener noreferrer" href="docs/assets/after.jpg"><img src="docs/assets/after.jpg" alt="After: mipmapped textures, the ground and the crowns are smooth" style="max-width: 100%;"></a></td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>Over all 8 stations</th>
+<th align="right">Before</th>
+<th align="right">After</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Draw calls (avg)</td>
+<td align="right">133</td>
+<td align="right">111</td>
+<td>-16%</td>
+</tr>
+<tr>
+<td>Objects drawn (avg)</td>
+<td align="right">3 804</td>
+<td align="right">3 205</td>
+<td>-16%</td>
+</tr>
+<tr>
+<td>Texture memory (max)</td>
+<td align="right">200 MB</td>
+<td align="right">177 MB</td>
+<td>-11%</td>
+</tr>
+<tr>
+<td>Video memory (max)</td>
+<td align="right">221 MB</td>
+<td align="right">202 MB</td>
+<td>-8%</td>
+</tr>
+<tr>
+<td>Frame time p50 (software renderer)</td>
+<td align="right">629 ms</td>
+<td align="right">672 ms</td>
+<td><strong>+7%, worse</strong></td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+<p><code class="notranslate">compare</code> called this run a regression, and it was right to: on the software renderer the frame time went up. We<br>
+have not isolated the cause; texture filtering (mipmaps plus 16x anisotropic), which a CPU rasterizer pays for in<br>
+full, is the likely suspect. The picture changed on purpose (up to 6% of pixels): mipmaps end the moire on the<br>
+ground and in the leaves. On a GPU, measure again and keep what wins there.</p>
+<h2>Install for your agent</h2>
+<p>The server speaks MCP over stdio. One command, no install step:</p>
+<div class="highlight highlight-source-shell"><pre class="notranslate">npx -y github:laaielichter/godotwright-gameoptimizer mcp</pre></div>
+<p><strong>Claude Code</strong></p>
+<div class="highlight highlight-source-shell"><pre class="notranslate">claude mcp add gameoptimizer -- npx -y github:laaielichter/godotwright-gameoptimizer mcp</pre></div>
+<p><strong>Codex</strong> (<code class="notranslate">~/.codex/config.toml</code>)</p>
+<div class="highlight highlight-source-toml"><pre class="notranslate">[<span class="pl-en">mcp_servers</span>.<span class="pl-en">gameoptimizer</span>]
+<span class="pl-smi">command</span> = <span class="pl-s"><span class="pl-pds">"</span>npx<span class="pl-pds">"</span></span>
+<span class="pl-smi">args</span> = [<span class="pl-s"><span class="pl-pds">"</span>-y<span class="pl-pds">"</span></span>, <span class="pl-s"><span class="pl-pds">"</span>github:laaielichter/godotwright-gameoptimizer<span class="pl-pds">"</span></span>, <span class="pl-s"><span class="pl-pds">"</span>mcp<span class="pl-pds">"</span></span>]</pre></div>
+<p><strong>Gemini CLI, Cursor, VS Code, Windsurf, Cline and other MCP clients</strong> (<code class="notranslate">mcpServers</code> in their JSON config)</p>
+<div class="highlight highlight-source-json"><pre class="notranslate">{
+  <span class="pl-ent">"mcpServers"</span>: {
+    <span class="pl-ent">"gameoptimizer"</span>: {
+      <span class="pl-ent">"command"</span>: <span class="pl-s"><span class="pl-pds">"</span>npx<span class="pl-pds">"</span></span>,
+      <span class="pl-ent">"args"</span>: [<span class="pl-s"><span class="pl-pds">"</span>-y<span class="pl-pds">"</span></span>, <span class="pl-s"><span class="pl-pds">"</span>github:laaielichter/godotwright-gameoptimizer<span class="pl-pds">"</span></span>, <span class="pl-s"><span class="pl-pds">"</span>mcp<span class="pl-pds">"</span></span>]
+    }
+  }
+}</pre></div>
+<p>On Windows, if <code class="notranslate">npx</code> does not start from the client: <code class="notranslate">"command": "cmd", "args": ["/c", "npx", "-y", ...]</code>.</p>
+<p><strong>No MCP?</strong> Every tool is a CLI command with <code class="notranslate">--json</code>. <a href="AGENTS.md">AGENTS.md</a> and <a href="llms.txt">llms.txt</a> describe the<br>
+loop; <a href="skills/gameoptimizer/SKILL.md">skills/gameoptimizer</a> is the same as an agent skill.</p>
+<p>Measuring needs Godot 4 (4.3 or newer; developed against 4.7.2): pass <code class="notranslate">godot</code> or set <code class="notranslate">GODOT</code>. The audit, the cost<br>
+map and every fix work without it.</p>
+<h2>Use it with Godotwright</h2>
+<p><a href="https://github.com/laaielichter/Godotwright"><strong>Godotwright</strong></a> (<a href="https://laaielichter.github.io/Godotwright/" rel="nofollow">website</a>)<br>
+is the coding toolkit for Godot agents: the real Godot 4.7 API offline, a scored review of every script that catches<br>
+Godot 3 habits, scenes that merge in git, and <code class="notranslate">bisect</code> to find the commit that broke it. Godotwright makes sure what<br>
+the agent writes is right; the Game Optimizer makes sure it runs well. Both are MCP servers, so one agent can use both:</p>
+<div class="highlight highlight-source-shell"><pre class="notranslate">claude mcp add godotwright -- npx -y godotwright mcp
+claude mcp add gameoptimizer -- npx -y github:laaielichter/godotwright-gameoptimizer mcp</pre></div>
+<p>A good order: <code class="notranslate">godotwright review</code> until the scripts are clean, then <code class="notranslate">optimizer_audit</code> and the measure-fix-compare loop.</p>
+<h2>Worlds built from code</h2>
+<div class="highlight highlight-source-shell"><pre class="notranslate">gameoptimizer census path/to/project            <span class="pl-c"><span class="pl-c">#</span> or: --pack game.pck</span>
+gameoptimizer fix policy path/to/project
+gameoptimizer census path/to/project --label after</pre></div>
+<p>On the demo built by a script (<code class="notranslate">gameoptimizer demo /tmp/w --procedural</code>, 1 101 mesh instances) the first census<br>
+reports 1 100 objects without a visibility range, 300 materials used by one object each and a 1024 px texture made<br>
+at run time, all traced to <code class="notranslate">world_builder.gd</code>. After <code class="notranslate">fix policy</code> the second census counts 1 object without a range<br>
+(the ground), no tiny shadow casters and no lights without a fade.</p>
+<h2>The loop</h2>
+<pre lang="text" class="notranslate"><code class="notranslate">optimizer_audit                         findings + plan                      no Godot
+optimizer_bench   label=baseline        frame times, hitches, draws, memory, screenshots
+optimizer_fix     fix=&lt;step&gt;            one step of the plan (dry_run to preview)
+optimizer_bench   label=&lt;step&gt;
+optimizer_compare run=&lt;step&gt;            better / same / worse, picture same / changed
+        keep it, or optimizer_undo
+</code></pre>
+<h2>Tools</h2>
+<markdown-accessiblity-table><table role="table">
+<thead>
+<tr>
+<th>Tool</th>
+<th>CLI</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code class="notranslate">optimizer_audit</code></td>
+<td><code class="notranslate">audit</code></td>
+<td>Findings with evidence and the plan. Reads scenes, models, textures, import files, settings, scripts and shaders.</td>
+</tr>
+<tr>
+<td><code class="notranslate">optimizer_costmap</code></td>
+<td><code class="notranslate">costmap</code></td>
+<td>Predicted cost per world cell, hotspots, a text picture of the map, a benchmark route.</td>
+</tr>
+<tr>
+<td><code class="notranslate">optimizer_census</code></td>
+<td><code class="notranslate">census</code></td>
+<td>Starts a scene (project or <code class="notranslate">--pack game.pck</code>), lets it build, counts the live tree and reports findings. For worlds built from code.</td>
+</tr>
+<tr>
+<td><code class="notranslate">optimizer_textures</code></td>
+<td><code class="notranslate">textures</code></td>
+<td>GPU memory per texture, largest first.</td>
+</tr>
+<tr>
+<td><code class="notranslate">optimizer_fix</code></td>
+<td><code class="notranslate">fix &lt;name&gt;</code></td>
+<td><code class="notranslate">install</code>, <code class="notranslate">policy</code>, <code class="notranslate">settings</code>, <code class="notranslate">textures</code>, <code class="notranslate">lods</code>, <code class="notranslate">lights</code>, <code class="notranslate">ranges</code>, <code class="notranslate">instancing</code>, <code class="notranslate">partition</code>. <code class="notranslate">dry_run</code> supported.</td>
+</tr>
+<tr>
+<td><code class="notranslate">optimizer_undo</code></td>
+<td><code class="notranslate">undo [id]</code></td>
+<td>Takes a fix back; <code class="notranslate">--list</code> shows the journal.</td>
+</tr>
+<tr>
+<td><code class="notranslate">optimizer_bench</code></td>
+<td><code class="notranslate">bench</code></td>
+<td>Runs the game with the probe: percentiles, hitches with position and cause, monitors, screenshots. <code class="notranslate">stations</code> or <code class="notranslate">fly</code>.</td>
+</tr>
+<tr>
+<td><code class="notranslate">optimizer_compare</code></td>
+<td><code class="notranslate">compare &lt;run&gt;</code></td>
+<td>Baseline against a run, per metric, per station and per screenshot. Exit code 1 on a regression.</td>
+</tr>
+<tr>
+<td><code class="notranslate">optimizer_import</code></td>
+<td><code class="notranslate">import</code></td>
+<td>Godot's import, also on machines without a GPU.</td>
+</tr>
+<tr>
+<td><code class="notranslate">optimizer_explain</code></td>
+<td><code class="notranslate">explain &lt;topic&gt;</code></td>
+<td>Why a finding costs performance in Godot, how the fix works, what to check after.</td>
+</tr>
+<tr>
+<td><code class="notranslate">optimizer_demo</code></td>
+<td><code class="notranslate">demo &lt;dir&gt;</code></td>
+<td>Writes the heavy open-world demo project.</td>
+</tr>
+</tbody>
+</table></markdown-accessiblity-table>
+<h2>What the audit looks at</h2>
+<ul>
+<li><strong>World</strong>: repeated meshes as separate nodes, repeated scene instances, objects without a visibility range, tiny<br>
+shadow casters, lights without distance fade, cube-shadow omnis, several shadowed suns, sun shadow distance, heavy<br>
+meshes, CSG in levels, no occluders, heavy particle systems, trimesh colliders, body counts, content far from the<br>
+origin (float precision), one scene holding a whole world, far plane without fog, SDFGI, probes that update every<br>
+frame.</li>
+<li><strong>Textures and models</strong>: 3D textures without VRAM compression or mipmaps, oversized textures, textures embedded<br>
+in models, models imported without LODs.</li>
+<li><strong>Settings</strong>: occlusion culling, VRAM compression, anisotropic filtering, debanding, physics engine and thread,<br>
+culling thread threshold, MSAA with temporal AA, native high resolution without an upscaler, physics tick rate,<br>
+uncapped frame rate, shadow atlas size. Every path was checked against the Godot 4.7 class reference.</li>
+<li><strong>The running game</strong> (<code class="notranslate">census</code>): the same world rules on the live tree, plus a mesh or a material per object,<br>
+uncompressed and run-time textures, nodes that process every frame, tree size, SubViewports that always update,<br>
+canvas item counts, trimesh faces, distance from the origin. Every row names the script that built the nodes.</li>
+<li><strong>Scripts</strong>: whole-tree searches from the root, time tests that stay true for a window of frames, label text<br>
+set every frame, textures made from images at run time, node lookups and <code class="notranslate">load()</code> on per-frame paths, a <code class="notranslate">MeshInstance3D</code> or a material per object in a loop,<br>
+<code class="notranslate">instantiate()</code> in loops, collision built from meshes in loops, mesh generation on the main thread, <code class="notranslate">print</code> every<br>
+frame, arrays allocated every frame. This is where worlds built from code show up.</li>
+<li><strong>Shaders</strong>: screen and depth reads, <code class="notranslate">discard</code> without a depth prepass, long texture loops.</li>
+</ul>
+<h2>The runtime kit</h2>
+<p><code class="notranslate">fix install</code> copies <code class="notranslate">addons/gameoptimizer/</code> into the game and registers its autoloads. Plain GDScript, no<br>
+GDExtension, Godot 4.3+.</p>
+<div class="highlight highlight-source-gdscript"><pre class="notranslate"><span class="pl-en">GOQuality</span>.<span class="pl-en">apply_tier</span>(<span class="pl-en">GOQuality</span>.<span class="pl-en">auto_detect</span>())   <span class="pl-c"><span class="pl-c">#</span> low, medium, high, ultra, cinematic</span>
+<span class="pl-en">GOQuality</span>.<span class="pl-en">set_value</span>(<span class="pl-s">"scaling_3d_scale"</span>, <span class="pl-c1">0.67</span>)   <span class="pl-c"><span class="pl-c">#</span> one key, for a settings menu</span>
+<span class="pl-en">GOGovernor</span>.<span class="pl-en">start</span>(<span class="pl-c1">60</span>)                             <span class="pl-c"><span class="pl-c">#</span> hold 60 fps with dynamic resolution</span>
+<span class="pl-en">GOSpawnQueue</span>.<span class="pl-en">instantiate_async</span>(<span class="pl-s">"res://enemy.tscn"</span>, <span class="pl-smi">parent</span>, <span class="pl-k">func</span>(<span class="pl-smi">node</span>): ...)
+<span class="pl-k">await</span> <span class="pl-smi">prewarm</span>.<span class="pl-en">run</span>([<span class="pl-s">"res://world/world_chunks/Town/c_0_0.tscn"</span>])   <span class="pl-c"><span class="pl-c">#</span> GOPrewarm, behind the loading screen</span></pre></div>
+<p><code class="notranslate">GOStreamer</code> nodes are placed by <code class="notranslate">partition</code>. The full API is in<br>
+<a href="runtime/addons/gameoptimizer/README.md">runtime/addons/gameoptimizer/README.md</a>.</p>
+<h2>Limits</h2>
+<ul>
+<li>The audit reads text scenes and resources (<code class="notranslate">.tscn</code>, <code class="notranslate">.tres</code>) and glTF models. Binary <code class="notranslate">.scn</code> and <code class="notranslate">.res</code> files are<br>
+counted but not opened.</li>
+<li>A world built entirely from code has no scene to partition. <code class="notranslate">census</code> shows what the code builds and which<br>
+script builds it, <code class="notranslate">fix policy</code> culls it at run time, and the script rules point at the loops; merging nodes into<br>
+MultiMeshes or streaming generated chunks is then a change in that code.</li>
+<li>Stand-ins cover plain meshes. Models placed as <code class="notranslate">.glb</code> scenes, skinned meshes, MultiMeshes and anything with a<br>
+light that still shines beyond the load radius stay real nodes in far chunks.</li>
+<li><code class="notranslate">instancing</code> and <code class="notranslate">partition</code> leave nodes alone that have a script, a group, children (instancing), a connection<br>
+or a NodePath pointing at them. Code that finds moved nodes by path has to change.</li>
+<li>Occluders are not baked for you (Godot bakes them in the editor); the audit says when they are missing.</li>
+<li>Visibility distances assume a 75° field of view at 1080p; <code class="notranslate">pixels</code> and the tiers' <code class="notranslate">lod_bias</code> scale them.</li>
+<li>Without a GPU, frame times come from a software renderer and only compare with each other.</li>
+</ul>
+<h2>Development</h2>
+<div class="highlight highlight-source-shell"><pre class="notranslate">npm <span class="pl-c1">test</span>                      <span class="pl-c"><span class="pl-c">#</span> no dependencies, no Godot</span>
+GO_TEST_GODOT=1 npm <span class="pl-c1">test</span>      <span class="pl-c"><span class="pl-c">#</span> also runs the runtime kit and a full optimize-and-measure in Godot</span></pre></div>
+<p>See <a href="AGENTS.md">AGENTS.md</a> for the layout and the rules, and <a href="CONTRIBUTING.md">CONTRIBUTING.md</a> for how to help.<br>
+Issues and pull requests are welcome; a finding that was wrong on your project, or a <code class="notranslate">compare</code> report from a real<br>
+GPU, helps the most.</p>
+<p>If the optimizer saved you a profiling session, a star helps other Godot developers find it.</p>
+<h2>License</h2>
+<p>MIT, see <a href="LICENSE">LICENSE</a>.</p></article>
+<footer><a href="https://github.com/ZiadtahaM/godotwright-gameoptimizer">View on GitHub</a></footer>
+</main></body></html>
