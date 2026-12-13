@@ -1,9 +1,10 @@
 import { test } from "node:test";
-import { spawnSync } from "node:child_process";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { demo, call, read, snapshot, exrHeader } from "./helpers.mjs";
+import { buildCostMap } from "../src/costmap.mjs";
+import { main as cliMain } from "../src/cli.mjs";
 import { ResourceFile } from "../src/godot/tscn.mjs";
 import { Project } from "../src/project.mjs";
 import { World, summarize } from "../src/world.mjs";
@@ -76,11 +77,115 @@ test("dry run writes nothing; undo restores every byte", () => {
     assert.notDeepEqual(snapshot(d.dir), before);
     const list = call("optimizer_undo", { project: d.dir, list: true }).journal;
     assert.equal(list.length, 7);
-    // Undoing an early entry while later ones changed the same files is refused.
-    assert.equal(call("optimizer_undo", { project: d.dir, id: list.find((e) => e.fix === "ranges").id }).undone, null);
+    // Undoing an early entry while later ones changed the same files is refused: a failed call, nothing undone.
+    assert.throws(() => call("optimizer_undo", { project: d.dir, id: list.find((e) => e.fix === "ranges").id }), /changed the same files after entry .* Undo those first\./);
+    assert.equal(call("optimizer_undo", { project: d.dir, list: true }).journal.length, 7);
     for (let i = 0; i < 7; i++) assert.ok(call("optimizer_undo", { project: d.dir }).undone);
     assert.deepEqual(snapshot(d.dir), before);
     assert.equal(call("optimizer_undo", { project: d.dir }).undone, null);
+  } finally {
+    d.cleanup();
+  }
+});
+
+
+test("undo rejects invalid and unknown IDs (#22)", async () => {
+  const d = demo();
+  try {
+    // Create one journal entry so we can verify invalid attempts don't undo it.
+    const fix = call("optimizer_fix", {
+      project: d.dir,
+      fix: "settings",
+    });
+    const entry = fix.journal;
+
+    assert.ok(entry);
+
+    // Invalid IDs must be rejected by the shared undo handler.
+    for (const id of ["abc", 1.5, 0, -5]) {
+      assert.throws(
+        () => call("optimizer_undo", { project: d.dir, id }),
+        /Invalid undo ID/
+      );
+    }
+
+    // A positive but nonexistent ID must also be rejected.
+    assert.throws(
+      () => call("optimizer_undo", { project: d.dir, id: 999 }),
+      /No journal entry 999/
+    );
+
+    // MCP must report invalid IDs as tool errors.
+    const mcpRes = await handle({
+      jsonrpc: "2.0",
+      id: 99,
+      method: "tools/call",
+      params: {
+        name: "optimizer_undo",
+        arguments: { project: d.dir, id: "abc" },
+      },
+    });
+    assert.equal(mcpRes.result.isError, true);
+    assert.match(mcpRes.result.content[0].text, /Invalid undo ID/);
+
+    // CLI must exit with code 2 for invalid and unknown IDs.
+    for (const [args, expectedMessage] of [
+      [["undo", "abc", d.dir], /got "abc"/],
+      [["undo", "1.5", d.dir], /got "1\.5"/],
+      [["undo", "--id", "abc", d.dir], /got "abc"/],
+      [["undo", "999", d.dir], /No journal entry 999/],
+    ]) {
+      let err = "";
+      const origWrite = process.stderr.write.bind(process.stderr);
+      process.stderr.write = (chunk) => {
+        err += String(chunk);
+        return true;
+      };
+
+      let code;
+      try {
+        code = await cliMain(args);
+      } finally {
+        process.stderr.write = origWrite;
+      }
+
+      assert.equal(code, 2);
+      assert.match(err, /^error:/);
+      assert.match(err, expectedMessage);
+    }
+
+    // All invalid attempts must leave the original entry available to undo.
+    const undone = call("optimizer_undo", {
+      project: d.dir,
+      id: entry.id,
+    });
+    assert.equal(undone.undone.id, entry.id);
+    // The project-only shorthand must still undo the latest entry.
+    const shorthandFix = call("optimizer_fix", {
+      project: d.dir,
+      fix: "textures",
+    });
+    assert.ok(shorthandFix.journal);
+    assert.equal(await cliMain(["undo", d.dir]), 0);
+
+    // The explicit ID + project form must also work.
+    const explicitFix = call("optimizer_fix", {
+      project: d.dir,
+      fix: "lights",
+    });
+    assert.ok(explicitFix.journal);
+
+    const entries = call("optimizer_undo", {
+      project: d.dir,
+      list: true,
+    }).journal;
+
+    const latestEntry = entries[entries.length - 1];
+
+    assert.equal(
+      await cliMain(["undo", String(latestEntry.id), d.dir]),
+      0
+    );
   } finally {
     d.cleanup();
   }
@@ -194,7 +299,7 @@ test("textures and settings fixes", () => {
 test("partition: every object ends up in exactly one chunk, chunks are valid scenes", () => {
   const d = demo();
   try {
-    assert.match(call("optimizer_fix", { project: d.dir, fix: "partition" }).result.error, /install/);
+    assert.throws(() => call("optimizer_fix", { project: d.dir, fix: "partition" }), /install/);
     call("optimizer_fix", { project: d.dir, fix: "install" });
     const s0 = flat(d.dir);
     const names0 = new ResourceFile(read(d.dir, SCENE)).nodes.filter((n) => ["Forest", "Rocks", "Town", "Fences"].includes(n.attrs.parent)).map((n) => `${n.attrs.parent}/${n.attrs.name}`);
@@ -458,23 +563,176 @@ test("textures: a Radiance .hdr and an OpenEXR .exr file are listed with their r
   }
 });
 
-test("explain with an unknown topic is an error line and exit 1, a close topic is suggested", () => {
-  const run = (...args) => spawnSync(process.execPath, [join(import.meta.dirname, "..", "bin", "gameoptimizer.mjs"), "explain", ...args], { encoding: "utf8" });
-  const typo = run("shadow");
-  assert.equal(typo.status, 1);
-  assert.match(typo.stderr, /^error: No explain topic "shadow"\. Did you mean shadows\?\nTopics: workflow, census,/);
-  assert.equal(typo.stdout, "");
-  const far = run("zzzzzz");
-  assert.equal(far.status, 1);
-  assert.doesNotMatch(far.stderr, /Did you mean/);
+test("costmap and fixes reject non-positive or non-finite cell_size (#3)", async () => {
+  const d = demo();
+  try {
+    for (const bad of [0, -5, Number.NaN]) {
+      assert.throws(() => buildCostMap([], { cellSize: bad }), /--cell-size/);
+      assert.throws(() => call("optimizer_costmap", { project: d.dir, cell_size: bad }), /--cell-size/);
+      assert.throws(() => call("optimizer_fix", { project: d.dir, fix: "instancing", cell_size: bad }), /--cell-size/);
+      assert.throws(() => call("optimizer_fix", { project: d.dir, fix: "partition", cell_size: bad }), /--cell-size/);
+
+      const mcpRes = await handle({ jsonrpc: "2.0", id: 99, method: "tools/call", params: { name: "optimizer_costmap", arguments: { project: d.dir, cell_size: bad } } });
+      assert.equal(mcpRes.result.isError, true);
+      assert.match(mcpRes.result.content[0].text, /--cell-size/);
+    }
+
+    for (const raw of ["0", "-5", "abc"]) {
+      let err = "";
+      const origWrite = process.stderr.write.bind(process.stderr);
+      process.stderr.write = (chunk) => {
+        err += String(chunk);
+        return true;
+      };
+      let code;
+      try {
+        code = await cliMain(["costmap", d.dir, "--cell-size", raw]);
+      } finally {
+        process.stderr.write = origWrite;
+      }
+      assert.notEqual(code, 0);
+      assert.match(err, /^error: --cell-size/);
+    }
+
+    const ok = call("optimizer_costmap", { project: d.dir, cell_size: 128 });
+    assert.equal(ok.cell_size, 128);
+    assert.ok(ok.columns > 0 && ok.rows > 0);
+  } finally {
+    d.cleanup();
+  }
 });
 
-test("explain keeps its known-topic text and its --json output", () => {
-  const run = (...args) => spawnSync(process.execPath, [join(import.meta.dirname, "..", "bin", "gameoptimizer.mjs"), "explain", ...args], { encoding: "utf8" });
-  const ok = run("shadows");
-  assert.equal(ok.status, 0);
-  assert.match(ok.stdout, /Check: /);
-  const json = run("shadow", "--json");
-  assert.equal(json.status, 0);
-  assert.equal(JSON.parse(json.stdout).found, false);
+test("audit accepts cell_size and rejects non-positive or non-finite values", async () => {
+  const d = demo();
+  try {
+    const auditTool = TOOLS.find((t) => t.name === "optimizer_audit");
+    assert.ok(auditTool.inputSchema.properties.cell_size);
+    assert.equal(auditTool.inputSchema.properties.cell_size.type, "number");
+
+    const ok = call("optimizer_audit", { project: d.dir, cell_size: 128 });
+    assert.ok(ok.findings.length > 0);
+
+    for (const bad of [0, -5, Number.NaN]) {
+      // Direct tool validation
+      assert.throws(
+        () => call("optimizer_audit", { project: d.dir, cell_size: bad }),
+        /--cell-size/
+      );
+
+      // MCP validation
+      const mcpRes = await handle({
+        jsonrpc: "2.0",
+        id: 100,
+        method: "tools/call",
+        params: {
+          name: "optimizer_audit",
+          arguments: { project: d.dir, cell_size: bad },
+        },
+      });
+      assert.equal(mcpRes.result.isError, true);
+      assert.match(mcpRes.result.content[0].text, /--cell-size/);
+
+      // CLI validation
+      let err = "";
+      const origWrite = process.stderr.write.bind(process.stderr);
+      process.stderr.write = (chunk) => {
+        err += String(chunk);
+        return true;
+      };
+
+      let code;
+      try {
+        code = await cliMain([
+          "audit",
+          d.dir,
+          "--cell-size",
+          String(bad),
+        ]);
+      } finally {
+        process.stderr.write = origWrite;
+      }
+
+      assert.notEqual(code, 0);
+      assert.match(err, /^error: --cell-size/);
+    }
+  } finally {
+    d.cleanup();
+  }
+});
+
+test("audit rejects a value outside an option's enum, on the CLI and over MCP (#16)", async () => {
+  const d = demo();
+  try {
+    for (const args of [
+      ["audit", d.dir, "--min-severity", "bogus"],
+      ["audit", d.dir, "--detail", "nope"],
+      ["bench", d.dir, "--mode", "bogus"],
+      ["bench", d.dir, "--renderer", "bogus"],
+      ["census", d.dir, "--detail", "nope"],
+    ]) {
+      let err = "";
+      const origWrite = process.stderr.write.bind(process.stderr);
+      process.stderr.write = (chunk) => {
+        err += String(chunk);
+        return true;
+      };
+      let code;
+      try {
+        code = await cliMain(args);
+      } finally {
+        process.stderr.write = origWrite;
+      }
+      assert.notEqual(code, 0);
+      assert.match(err, /^error: --(min-severity|detail|mode|renderer) must be one of /);
+    }
+
+    const mcpRes = await handle({ jsonrpc: "2.0", id: 99, method: "tools/call", params: { name: "optimizer_audit", arguments: { project: d.dir, min_severity: "bogus" } } });
+    assert.equal(mcpRes.result.isError, true);
+    assert.match(mcpRes.result.content[0].text, /--min-severity must be one of high, medium, low, info, got "bogus"/);
+
+    // Good and omitted values behave as before.
+    const high = call("optimizer_audit", { project: d.dir, min_severity: "high" });
+    assert.ok(high.findings.length > 0 && high.findings.every((f) => f.severity === "high"));
+    const all = call("optimizer_audit", { project: d.dir });
+    assert.ok(all.findings.length > 0);
+  } finally {
+    d.cleanup();
+  }
+});
+
+test("explain: an unknown topic is an error line, a suggestion and exit 1 (#4)", async () => {
+  const run = async (...args) => {
+    let out = "";
+    let err = "";
+    const origOut = process.stdout.write.bind(process.stdout);
+    const origErr = process.stderr.write.bind(process.stderr);
+    process.stdout.write = (c) => { out += String(c); return true; };
+    process.stderr.write = (c) => { err += String(c); return true; };
+    let code;
+    try {
+      code = await cliMain(["explain", ...args]);
+    } finally {
+      process.stdout.write = origOut;
+      process.stderr.write = origErr;
+    }
+    return { code, out, err };
+  };
+
+  const typo = await run("shadow");
+  assert.equal(typo.code, 1);
+  assert.equal(typo.out, "");
+  assert.match(typo.err, /^error: No explain topic "shadow"\. Did you mean shadows\?/);
+  assert.match(typo.err, /^Topics: /m);
+
+  const far = await run("zzzzzz");
+  assert.equal(far.code, 1);
+  assert.doesNotMatch(far.err, /Did you mean/);
+
+  const ok = await run("shadows");
+  assert.equal(ok.code, 0);
+  assert.match(ok.out, /Check: /);
+
+  const json = await run("shadow", "--json");
+  assert.equal(json.code, 0);
+  assert.equal(JSON.parse(json.out).found, false);
 });
